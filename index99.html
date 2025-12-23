@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Final Markerless AR Project</title>
+    <meta charset="utf-8">
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-hit-test-controls@2.0.0/dist/aframe-hit-test-controls.min.js"></script>
+    
+    <style>
+      /* ซ่อนปุ่ม VR ให้เหลือแต่ AR */
+      .a-enter-vr-button {
+        background-color: rgba(0, 0, 0, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    
+    <script>
+      // ส่วนจัดการ Interaction และ เสียง (ข้อ 3, 4)
+      AFRAME.registerComponent('click-handler', {
+        init: function () {
+          const el = this.el;
+          
+          // ข้อ 4: โหลดเสียง (แนะนำให้โหลดไฟล์ .mp3 ใส่ในโฟลเดอร์เดียวกับไฟล์นี้)
+          // ถ้าไม่มีไฟล์ ให้ใช้ Link สำรองนี้ทดสอบไปก่อน
+          const sound = new Audio('https://cdn.freesound.org/previews/242/242501_4414128-lq.mp3'); 
+          sound.volume = 1.0;
+
+          // ข้อ 3: Interaction เมื่อแตะที่โมเดล
+          el.addEventListener('click', function () {
+            // เล่นเสียง
+            sound.currentTime = 0;
+            sound.play();
+
+            // สั่งให้โมเดลเด้ง (Animation)
+            el.setAttribute('animation', {
+              property: 'scale',
+              to: '0.06 0.06 0.06', // ขยาย
+              dur: 150,
+              easing: 'linear',
+              dir: 'alternate',
+              loop: 1
+            });
+            console.log("Touched!");
+          });
+        }
+      });
+
+      // ส่วนจัดการ Markerless (แตะพื้นเพื่อวาง)
+      AFRAME.registerComponent('tap-to-place', {
+        init: function () {
+          const scene = this.el.sceneEl;
+          const model = document.getElementById('ar-model');
+          const reticle = document.getElementById('reticle');
+
+          // เมื่อแตะหน้าจอ (ที่ไม่ใช่โดนตัวโมเดล)
+          scene.addEventListener('click', (e) => {
+             // ถ้า Reticle (วงแหวน) มองเห็นอยู่ ให้ย้ายโมเดลไปตรงนั้น
+             if (reticle.getAttribute('visible')) {
+               model.setAttribute('position', reticle.getAttribute('position'));
+               model.setAttribute('visible', 'true');
+             }
+          });
+        }
+      });
+    </script>
+
+    <a-scene webxr="optionalFeatures: hit-test, dom-overlay; overlayElement: #overlay" 
+             cursor="rayOrigin: mouse"
+             renderer="colorManagement: true;">
+      
+      <a-assets>
+        <a-asset-item id="my-model" src="./scene.gltf"></a-asset-item>
+      </a-assets>
+
+      <a-light type="ambient" intensity="1"></a-light>
+      <a-light type="directional" intensity="1" position="-1 1 0"></a-light>
+
+      <a-entity id="ar-model" 
+                gltf-model="#my-model" 
+                scale="5 5 5" 
+                visible="false"
+                click-handler>
+      </a-entity>
+
+      <a-entity id="reticle"
+                ar-hit-test="target:#ar-model;"
+                geometry="primitive: ring; radiusInner: 0.1; radiusOuter: 0.15"
+                rotation="-90 0 0"
+                material="color: yellow; shader: flat; opacity: 0.8">
+      </a-entity>
+      
+      <a-entity tap-to-place></a-entity>
+
+    </a-scene>
+  </body>
+</html>
